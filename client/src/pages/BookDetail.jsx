@@ -1,13 +1,21 @@
 import { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { API_URL } from '../config/api';
+import { useAuth } from '../context/AuthContext';
+import { useReadingList } from '../context/ReadingListContext';
 
 export default function BookDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const { token } = useAuth();
+  const { addBook, removeBook, isInList } = useReadingList();
   const [book, setBook] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [imageFailed, setImageFailed] = useState(false);
+  const [borrowMsg, setBorrowMsg] = useState('');
+  const [borrowErr, setBorrowErr] = useState('');
+  const [borrowing, setBorrowing] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -84,6 +92,48 @@ export default function BookDetail() {
   const isAvailable = (book.availableCopies ?? 1) > 0;
   const genreName = book.genre?.name || 'General';
   const reviews = book.reviews || [];
+  const saved = isInList(book.id);
+
+  const handleToggleReadingList = () => {
+    if (saved) {
+      removeBook(book.id);
+    } else {
+      addBook(book);
+    }
+  };
+
+  const handleBorrowBook = async () => {
+    if (!token) {
+      navigate('/login', { state: { from: { pathname: `/books/${book.id}` } } });
+      return;
+    }
+
+    setBorrowErr('');
+    setBorrowMsg('');
+    setBorrowing(true);
+
+    try {
+      const res = await fetch(`${API_URL}/borrow-requests`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ bookId: book.id }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || 'Unable to submit borrow request');
+      }
+
+      setBorrowMsg('Borrow request submitted.');
+    } catch (err) {
+      setBorrowErr(err.message || 'Borrow request failed');
+    } finally {
+      setBorrowing(false);
+    }
+  };
 
   return (
     <div className="book-detail-page">
@@ -117,10 +167,26 @@ export default function BookDetail() {
             <button
               type="button"
               className={`primary-button borrow-button ${!isAvailable ? 'disabled' : ''}`}
-              disabled={!isAvailable}
+              disabled={!isAvailable || borrowing}
+              onClick={handleBorrowBook}
             >
-              {isAvailable ? 'Borrow Book' : 'Currently Unavailable'}
+              {borrowing
+                ? 'Submitting...'
+                : isAvailable
+                  ? 'Borrow Book'
+                  : 'Currently Unavailable'}
             </button>
+
+            <button
+              type="button"
+              className="secondary-button borrow-button"
+              onClick={handleToggleReadingList}
+            >
+              {saved ? 'Remove from Reading List' : 'Add to Reading List'}
+            </button>
+
+            {borrowMsg && <p className="inline-status success">{borrowMsg}</p>}
+            {borrowErr && <p className="inline-status error">{borrowErr}</p>}
           </div>
         </div>
 

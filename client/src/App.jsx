@@ -1,39 +1,54 @@
-import { Routes, Route, Link } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import { ReadingListProvider } from './context/ReadingListContext';
+import Navbar from './components/Navbar';
+import ProtectedRoute from './components/ProtectedRoute';
 import HomePage from './pages/HomePage';
 import BookDetail from './pages/BookDetail';
+import LoginPage from './pages/LoginPage';
+import RegisterPage from './pages/RegisterPage';
+import ReadingListPage from './pages/ReadingListPage';
+import SpaceBookingPage from './pages/SpaceBookingPage';
 
 export default function App() {
   return (
-    <div className="app-shell">
-      <header className="site-header">
-        <div className="header-container">
-          <Link to="/" className="site-brand">
-            <span className="brand-logo" aria-hidden="true">📖</span>
-            <div className="brand-text">
-              <span className="brand-title">Athenaeum</span>
-              <span className="brand-tagline">Patron Library Catalog</span>
+    <AuthProvider>
+      <ReadingListProvider>
+        <div className="app-shell">
+          <Navbar />
+
+          <main className="site-main">
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/books/:id" element={<BookDetail />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route
+                path="/reading-list"
+                element={
+                  <ProtectedRoute>
+                    <ReadingListPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/spaces/book"
+                element={
+                  <ProtectedRoute>
+                    <SpaceBookingPage />
+                  </ProtectedRoute>
+                }
+              />
+            </Routes>
+          </main>
+
+          <footer className="site-footer">
+            <div className="footer-container">
+              <p>© {new Date().getFullYear()} Athenaeum Library System. All rights reserved.</p>
             </div>
-          </Link>
-          <nav className="site-nav">
-            <Link to="/" className="nav-link">
-              Browse Catalog
-            </Link>
-          </nav>
+          </footer>
         </div>
-      </header>
-
-      <main className="site-main">
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/books/:id" element={<BookDetail />} />
-        </Routes>
-      </main>
-
-      <footer className="site-footer">
-        <div className="footer-container">
-          <p>© {new Date().getFullYear()} Athenaeum Library System. All rights reserved.</p>
-        </div>
-      </footer>
-    </div>
+      </ReadingListProvider>
+    </AuthProvider>
   );
 }

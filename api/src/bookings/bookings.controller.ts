@@ -9,6 +9,11 @@ import { Role } from '@prisma/client';
 export class BookingsController {
   constructor(private readonly bookingsService: BookingsService) {}
 
+  @Get('spaces')
+  async findSpaces() {
+    return this.bookingsService.findSpaces();
+  }
+
   @Post()
   async create(@Req() req, @Body() dto: CreateBookingDto) {
     return this.bookingsService.create(req.user.id, dto);

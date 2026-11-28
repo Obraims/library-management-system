@@ -24,3 +24,5 @@ api/.env
 Thumbs.db
 .vscode/
 .idea/
+.postman/
+postman/
