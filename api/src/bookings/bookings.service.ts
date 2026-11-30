@@ -1,4 +1,5 @@
 import { Injectable, ConflictException, BadRequestException, NotFoundException } from '@nestjs/common';
+import { BookingStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateBookingDto } from './dto/create-booking.dto';
 
@@ -24,7 +25,8 @@ export class BookingsService {
     const existingConflict = await this.prisma.booking.findFirst({
       where: {
         spaceId: dto.spaceId,
-        status: { in: ['PENDING', 'CONFIRMED'] },
+        date: bookingDate,
+        status: { in: [BookingStatus.PENDING, BookingStatus.CONFIRMED] },
         AND: [
           { startTime: { lt: end } },
           { endTime: { gt: start } },
@@ -44,9 +46,12 @@ export class BookingsService {
         startTime: start,
         endTime: end,
         purpose: dto.purpose,
-        status: 'CONFIRMED',
+        status: BookingStatus.CONFIRMED,
       },
-      include: { space: true, user: true },
+      include: {
+        space: true,
+        user: { select: { id: true, name: true, email: true, role: true } },
+      },
     });
   }
 
@@ -58,7 +63,10 @@ export class BookingsService {
 
   async findAll() {
     return this.prisma.booking.findMany({
-      include: { space: true, user: true },
+      include: {
+        space: true,
+        user: { select: { id: true, name: true, email: true, role: true } },
+      },
       orderBy: { createdAt: 'desc' },
     });
   }

@@ -265,6 +265,10 @@ export default function BookDetail() {
                       </div>
                     </div>
                     {rev.comment && <p className="review-comment">&ldquo;{rev.comment}&rdquo;</p>}
+                    <p className="review-author">
+                      {rev.user?.name || 'Library patron'}
+                      {rev.createdAt && ` · ${new Date(rev.createdAt).toLocaleDateString()}`}
+                    </p>
                   </div>
                 ))}
               </div>

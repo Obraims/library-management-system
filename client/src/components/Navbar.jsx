@@ -47,6 +47,15 @@ export default function Navbar() {
             Book Space
           </NavLink>
 
+          {user?.role === 'LIBRARIAN' && (
+            <NavLink
+              to="/admin"
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+            >
+              Admin
+            </NavLink>
+          )}
+
           {token ? (
             <div className="nav-user-group">
               <span className="nav-user-name">{user?.name || user?.email || 'Patron'}</span>

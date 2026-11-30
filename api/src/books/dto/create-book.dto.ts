@@ -1,4 +1,12 @@
-import { IsInt, IsNotEmpty, IsString, IsUUID, Max, Min } from 'class-validator';
+import {
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  Min,
+} from 'class-validator';
 
 export class CreateBookDto {
   @IsString()
@@ -12,6 +20,14 @@ export class CreateBookDto {
   @IsString()
   @IsNotEmpty()
   isbn: string;
+
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @IsOptional()
+  @IsString()
+  coverImage?: string;
 
   @IsInt()
   @Min(1000)

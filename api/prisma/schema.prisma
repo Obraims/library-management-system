@@ -54,9 +54,11 @@ model Book {
   title           String
   author          String
   isbn            String          @unique
+  description     String?
+  coverImage      String?
   publishedYr     Int
   totalCopies     Int             @default(5)
-  availableCopies  Int             @default(5)
+  availableCopies Int             @default(5)
   genreId         String
   genre           Genre           @relation(fields: [genreId], references: [id])
   reviews         Review[]

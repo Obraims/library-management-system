@@ -17,6 +17,8 @@ const books: {
   isbn: string;
   publishedYr: number;
   genre: string;
+  description?: string;
+  coverImage?: string;
   totalCopies?: number;
   availableCopies?: number;
 }[] = [
@@ -88,10 +90,13 @@ async function main() {
 
   // Books (each references its Genre via genreId)
   for (const { genre, ...book } of books) {
+    const description =
+      book.description ||
+      `"${book.title}" by ${book.author}, published in ${book.publishedYr}, is part of the ${genre} collection.`;
     await prisma.book.upsert({
       where: { isbn: book.isbn },
-      update: {},
-      create: { ...book, genreId: genreIds[genre] },
+      update: { description, coverImage: book.coverImage },
+      create: { ...book, description, genreId: genreIds[genre] },
     });
   }
 

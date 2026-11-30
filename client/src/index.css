@@ -1420,3 +1420,31 @@ button, input, select {
 .inline-status.error {
   color: var(--color-danger);
 }
+
+.admin-sections {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+
+.admin-request {
+  align-items: flex-start;
+}
+
+.admin-request-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+@media (max-width: 640px) {
+  .admin-request {
+    flex-direction: column;
+  }
+
+  .admin-request-actions {
+    justify-content: flex-start;
+  }
+}

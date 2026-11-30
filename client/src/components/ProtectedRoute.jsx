@@ -1,8 +1,8 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
-export default function ProtectedRoute({ children }) {
-  const { token, loading } = useAuth();
+export default function ProtectedRoute({ children, requiredRole }) {
+  const { token, user, loading } = useAuth();
   const location = useLocation();
   const activeToken = token || localStorage.getItem('token');
 
@@ -16,6 +16,10 @@ export default function ProtectedRoute({ children }) {
 
   if (!activeToken) {
     return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  if (requiredRole && user?.role !== requiredRole) {
+    return <Navigate to="/" replace />;
   }
 
   return children;

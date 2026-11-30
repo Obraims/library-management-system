@@ -1,143 +1,123 @@
 # Library Management System
 
-A production-ready library management backend built with **NestJS**, **TypeScript**, **Prisma ORM**, and **PostgreSQL**.
+A full-stack library application built with React, NestJS, TypeScript, PostgreSQL, and Prisma.
+It supports catalog browsing, patron accounts, borrow requests, and study-space bookings.
 
----
+## Project structure
 
-## Project Structure
+- `api/` - NestJS REST API, Prisma schema, migrations, seed data, and Jest tests.
+- `client/` - React and Vite patron and librarian interfaces.
 
-```text
-library-management-system/
-├── README.md                   # System documentation & schema design notes
-├── client/                     # Patron-facing React frontend (Vite)
-│   ├── .env                    # Frontend environment configuration (VITE_API_URL)
-│   ├── .env.example            # Template for environment configuration
-│   ├── index.html              # HTML entry template
-│   ├── vite.config.js          # Vite build and dev configuration
-│   └── src/
-│       ├── main.jsx            # Entry point wrapping <App /> in <BrowserRouter>
-│       ├── App.jsx             # Route definitions for '/' and '/books/:id'
-│       ├── index.css           # Modern catalog styles, grid, and shimmer animations
-│       ├── pages/
-│       │   ├── HomePage.jsx    # Catalog browsing, search bar, genre filter & sort
-│       │   └── BookDetail.jsx  # Full book information, reviews, and status
-│       ├── components/
-│       │   ├── BookGrid.jsx    # Books grid with loading/error/empty states
-│       │   ├── BookCard.jsx    # Individual book card with availability badge
-│       │   └── SearchBar.jsx   # Debounced live search with cleanup
-│       └── config/
-│           └── api.js          # API URL normalizer
-└── api/                        # NestJS backend application
-    ├── .env.example            # Database environment variable template
-    ├── nest-cli.json           # NestJS CLI configuration
-    ├── package.json            # Project dependencies & Prisma seed command
-    ├── tsconfig.json           # TypeScript compilation configuration
-    ├── tsconfig.build.json     # Production build TypeScript configuration
-    ├── prisma/
-    │   ├── migrations/         # Prisma migration history
-    │   ├── schema.prisma       # Prisma schema (User, Genre, Book, Review, Role enum)
-    │   └── seed.ts             # Human-curated database seeding script
-    └── src/
-        ├── main.ts             # Application entry point
-        ├── app.module.ts       # Root module importing PrismaModule
-        ├── app.controller.ts   # Root health check controller
-        ├── app.service.ts      # Root service
-        └── prisma/
-            ├── prisma.service.ts  # Prisma service extending PrismaClient with onModuleInit
-            └── prisma.module.ts   # Global Prisma module
-```
+## Requirements
 
----
+- Node.js 18 or later
+- PostgreSQL
 
-## Getting Started
+## Setup
 
-### 1. Prerequisites
-- **Node.js**: v18+ (tested on Node v24)
-- **PostgreSQL**: Local or cloud PostgreSQL instance
+### API and database
 
-### 2. Environment Configuration
-Navigate into the `api` directory:
-```bash
+```powershell
 cd api
-cp .env.example .env
-```
-Update `DATABASE_URL` in `api/.env` with your PostgreSQL connection string:
-```env
-DATABASE_URL="postgresql://user:password@localhost:5432/mydb"
-```
-
-### 3. Installation
-Install project dependencies:
-```bash
 npm install
+Copy-Item .env.example .env
 ```
 
-### 4. Database Setup & Migrations
-Generate the Prisma Client and apply migrations:
-```bash
+Set `DATABASE_URL` to your PostgreSQL connection string. Add a `JWT_SECRET` entry with a
+long, random value to `api/.env` (the API requires it); `PORT` is optional and defaults to
+`3000`. Then generate the Prisma Client, apply migrations, and seed sample data:
+
+```powershell
 npx prisma generate
 npx prisma migrate dev
+npm run prisma:seed
 ```
 
-### 5. Seeding the Database
-Populate the database with human-curated data:
-```bash
-npx ts-node prisma/seed.ts
-# or
-npx prisma db seed
-```
-Confirm your books and genres appear:
-```bash
-npx prisma studio
-```
-This script automatically inserts:
-- **5 Genres**: Fiction, Science Fiction, Fantasy, Mystery, Non-Fiction.
-- **16 Human-Curated Books**: Realistic titles and authors distributed across all genres.
-- **2 Users**: Demonstrating the `Role` enum (`PATRON` and `LIBRARIAN`).
-- **2 Spaces**: Bookable study and conference rooms.
+Start the API:
 
-### 6. Running the Application
-```bash
-# Terminal 1: Start Backend API
-cd api
+```powershell
 npm run start:dev
 ```
-The API will be available at `http://localhost:3000/api`.
 
-```bash
-# Terminal 2: Start Frontend Client
+The API uses the `/api` prefix and defaults to `http://localhost:3000/api`.
+
+### React client
+
+In another terminal:
+
+```powershell
 cd client
+npm install
+Copy-Item .env.example .env
 npm run dev
 ```
-The patron-facing frontend will be available at `http://localhost:5173`.
 
-### 7. Frontend Features (Week 3)
-- **Book Catalog Grid**: Responsive CSS grid rendering `BookCard` components with availability indicators.
-- **Debounced Search**: Live search filtering by book title or author with 350ms debounce and cleanup.
-- **Genre Filter**: Dynamic category filter loaded from `GET /genres` with quick-reset options.
-- **Book Detail View**: Full book inspection (`/books/:id`) with ISBN, description, copy availability, and patron reviews.
-- **States & Error Handling**: Graceful loading skeletons, empty state with filter clearing, and retryable error cards.
-- **Stretch Goals**:
-  - Client-side sorting control (Title A-Z/Z-A, Author A-Z/Z-A).
-  - Shimmering skeleton loader for card grid and detail page instead of plain loading text.
+The client defaults to `http://localhost:5173`. Set `VITE_API_URL` in `client/.env` if the
+API is hosted at a different URL.
 
----
+## Features
 
-## Schema Decisions
+### Catalog and accounts
 
-Book references Genre via a genreId foreign key rather than embedding the genre name directly, because many books share one genre and genres are managed independently (renaming a genre should not require updating every book). User stores a `role` field using a Role enum so Postgres and TypeScript both reject any value other than PATRON or LIBRARIAN.
+- Public catalog with search, genre filtering, sorting, and book detail pages.
+- Patron registration and login, JWT-protected routes, and a persistent reading list.
+- Borrow requests submitted from the reading list.
 
-### Normalization & Relational Integrity Details
+### Borrowing and spaces
 
-1. **Single Source of Truth & Normalization:** A genre represents an independent domain entity that possesses its own attributes (such as `name`, `slug`, and related books). Normalizing genres into a separate table guarantees that each genre definition exists in exactly one place.
-2. **Preventing Data Inconsistency and Update Anomalies:** If genre names were embedded as raw strings across thousands of book records, renaming or updating a genre (e.g., correcting a typo or updating a category name) would require scanning and updating every single matching book. With a foreign key reference, updating a genre requires modifying a single row in the `Genre` table.
-3. **Query Optimization & Categorical Aggregations:** Foreign key indexing (`genreId`) allows the database engine to perform efficient joins, index lookups, and aggregations (e.g., retrieving all books in a genre or calculating library inventory per genre) without relying on expensive full-text scans.
-4. **Data Integrity via Foreign Key Constraints:** Relational constraints ensure that a book cannot be assigned to an invalid or non-existent genre, enforcing catalog consistency at the database level.
+- Librarians can review borrow requests and approve, reject, mark overdue, or record returns.
+- Available-copy counts are adjusted atomically when a loan is approved or returned.
+- Late returns calculate fines using the pure `calculateFine` function.
+- Patrons can reserve study spaces; overlapping active bookings are rejected by the API.
+- Librarians can review all borrow requests and bookings in the `/admin` client page.
 
-### Stretch Goal: Modeling in Prisma vs. a Document Database
+### Data model
 
-Modeling this library schema in **Prisma (Relational/PostgreSQL)** versus a **Document Database (e.g., MongoDB/Mongoose)** highlighted fundamental architectural differences in how **relationships, consistency, and typing are handled**:
+Prisma models users, genres, books, reviews, borrow requests, study spaces, and bookings.
+Books reference genres through a foreign key instead of duplicating genre names. This
+normalization gives the genre a single source of truth and lets PostgreSQL enforce
+referential integrity.
 
-- **Strict Relational Normalization vs. Embedded Denormalization:** In document databases, embedding genres or reviews directly inside a book document optimizes for single-document reads. However, renaming a genre or analyzing cross-book statistics requires updating many documents or running slow map-reduce/aggregation pipelines. Prisma enforces normalized foreign keys (`genreId`) where updating a genre updates exactly one record.
-- **Explicit Bidirectional Relations & Compile-Time Type Safety:** In Prisma, relations must be declared explicitly on both sides of the relationship (e.g., `Book.genre` $\leftrightarrow$ `Genre.books`, and `Review.book` $\leftrightarrow$ `Book.reviews`). Prisma's compiler reads this schema and automatically generates fully typed TypeScript interfaces where relational queries (such as `prisma.book.findMany({ include: { genre: true, reviews: true } })`) are strictly validated at compile time, eliminating runtime reference errors.
-- **Database-Level Integrity Constraints vs. Application-Level Logic:** In a document database, handling cross-entity updates or cascading deletions requires complex application-level scripts. In contrast, relational databases enforce referential integrity at the database engine level. When a record is deleted, foreign key constraints prevent orphaned records or cleanly cascade deletions, guaranteeing consistency with zero manual boilerplate.
+In a document database, a genre could be embedded in each book for convenient reads, but
+changing a genre name would require updating multiple documents. A relational foreign key
+keeps that shared data normalized and supports consistent joins and aggregations.
+
+The seed script uses upserts so it can be run repeatedly. It creates five genres, sixteen
+books, sample patron and librarian accounts, and two study spaces.
+
+## API routes
+
+All routes below are prefixed with `/api`.
+
+| Method | Route | Access |
+| --- | --- | --- |
+| `GET` | `/books` and `/books/:id` | Public |
+| `POST`, `PATCH`, `DELETE` | `/books` and `/books/:id` | Librarian |
+| `GET` | `/genres` and `/genres/:id` | Public |
+| `POST`, `PATCH`, `DELETE` | `/genres` and `/genres/:id` | Librarian |
+| `POST` | `/auth/register`, `/auth/login` | Public |
+| `GET` | `/users/profile` | Authenticated |
+| `POST`, `GET` | `/borrow-requests` | Authenticated; patrons see their own |
+| `PATCH` | `/borrow-requests/:id/status` | Librarian |
+| `POST`, `GET` | `/bookings` | Authenticated; patrons see their own |
+| `GET` | `/bookings/spaces` | Authenticated |
+| `GET` | `/admin/borrow-requests`, `/admin/bookings` | Librarian |
+| `PATCH` | `/admin/borrow-requests/:id` | Librarian |
+
+The admin API requires a valid JWT and the `LIBRARIAN` role. The API also validates DTOs
+and checks booking conflicts on the server.
+
+## Tests and builds
+
+From `api/`:
+
+```powershell
+npm test -- --runInBand
+npm run build
+```
+
+From `client/`:
+
+```powershell
+npm run build
+```
